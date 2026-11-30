@@ -186,44 +186,71 @@
 </form>
 
 @if($article->exists)
+    @php
+        // Sumber kebenaran aturan transisi: App\Http\Controllers\Admin\ArticleWorkflowController
+        // (submitReview/approve/schedule/publish). Duplikasi di sini hanya untuk menentukan
+        // tombol mana yang ditampilkan; backend tetap yang menegakkan aturan.
+        $canShowSubmitReview = $article->status === \App\Models\Article::STATUS_DRAFT;
+        $canShowApprove = $article->status === \App\Models\Article::STATUS_PENDING_REVIEW;
+        $canShowSchedule = $article->status === \App\Models\Article::STATUS_APPROVED;
+        $canShowPublish = in_array($article->status, [\App\Models\Article::STATUS_APPROVED, \App\Models\Article::STATUS_SCHEDULED], true);
+        $hasAnyWorkflowAction = $canShowSubmitReview || $canShowApprove || $canShowSchedule || $canShowPublish;
+    @endphp
     <section class="mt-8 rounded-xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm">
-        <h3 class="text-sm font-bold uppercase tracking-[0.16em] text-slate-500 mb-4">Workflow Actions</h3>
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">Workflow Actions</h3>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $article->status_badge_class }}">
+                {{ $article->status_label }}
+            </span>
+        </div>
 
         <div class="flex flex-wrap items-center gap-3">
             @can('articles.submit-review')
-                <form method="POST" action="{{ route('admin.articles.submit-review', $article) }}">
-                    @csrf
-                    <button class="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors">
-                        Submit Review
-                    </button>
-                </form>
+                @if($canShowSubmitReview)
+                    <form method="POST" action="{{ route('admin.articles.submit-review', $article) }}">
+                        @csrf
+                        <button class="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors">
+                            Submit Review
+                        </button>
+                    </form>
+                @endif
             @endcan
 
             @can('articles.approve')
-                <form method="POST" action="{{ route('admin.articles.approve', $article) }}">
-                    @csrf
-                    <button class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-sm font-semibold hover:bg-indigo-800 transition-colors">
-                        Approve
-                    </button>
-                </form>
+                @if($canShowApprove)
+                    <form method="POST" action="{{ route('admin.articles.approve', $article) }}">
+                        @csrf
+                        <button class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-sm font-semibold hover:bg-indigo-800 transition-colors">
+                            Approve
+                        </button>
+                    </form>
+                @endif
             @endcan
 
             @can('articles.publish')
-                <form method="POST" action="{{ route('admin.articles.schedule', $article) }}" class="flex items-center gap-2">
-                    @csrf
-                    <input type="datetime-local" name="publish_at" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#3FA7D6]/40" required>
-                    <button class="px-4 py-2 rounded-lg bg-slate-700 text-white text-sm font-semibold hover:bg-slate-800 transition-colors">
-                        Schedule
-                    </button>
-                </form>
+                @if($canShowSchedule)
+                    <form method="POST" action="{{ route('admin.articles.schedule', $article) }}" class="flex items-center gap-2">
+                        @csrf
+                        <input type="datetime-local" name="publish_at" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#3FA7D6]/40" required>
+                        <button class="px-4 py-2 rounded-lg bg-slate-700 text-white text-sm font-semibold hover:bg-slate-800 transition-colors">
+                            Schedule
+                        </button>
+                    </form>
+                @endif
 
-                <form method="POST" action="{{ route('admin.articles.publish', $article) }}">
-                    @csrf
-                    <button class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors">
-                        Publish Now
-                    </button>
-                </form>
+                @if($canShowPublish)
+                    <form method="POST" action="{{ route('admin.articles.publish', $article) }}">
+                        @csrf
+                        <button class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors">
+                            Publish Now
+                        </button>
+                    </form>
+                @endif
             @endcan
+
+            @if(!$hasAnyWorkflowAction)
+                <p class="text-sm text-slate-500">Tidak ada aksi workflow untuk status ini.</p>
+            @endif
         </div>
     </section>
 @endif
